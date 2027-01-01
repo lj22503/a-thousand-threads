@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>寸心万绪 · A Thousand Threads — 极简水墨写作资源站与 Agent 编排</title>
+<meta name="description" content="寸心万绪 · 东方极简水墨写作资源站与 Agent 编排提示词：记下当时为何落笔的那一点微光。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F4F2EC;
+    --surface: #FFFFFF;
+    --ink: #111110;
+    --slate: #4A4843;
+    --muted: #6F6C65;
+    --rule: #D6D2C9;
+    --rule-strong: #111110;
+    --seal: #A62C22;
+    --seal-bg: rgba(166, 44, 34, 0.06);
+    --sidebar-w: 240px;
+    --serif: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-size: 16px; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* Subtle paper grain overlay */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.25;
+    background-image: radial-gradient(rgba(17,17,16,0.06) 0.5px, transparent 0.5px);
+    background-size: 24px 24px;
+  }
+
+  a { color: var(--ink); text-decoration: none; }
+  a:hover { color: var(--seal); }
+
+  /* Layout */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: var(--sidebar-w);
+    background: var(--paper);
+    border-right: 1px solid var(--rule);
+    padding: 28px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    z-index: 50;
+    overflow-y: auto;
+  }
+
+  .brand {
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--rule-strong);
+    margin-bottom: 18px;
+  }
+  .brand-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .seal-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px; height: 28px;
+    border: 1.5px solid var(--seal);
+    color: var(--seal);
+    font-family: var(--serif);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+  }
+  .brand p {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .search-wrap {
+    position: relative;
+    margin-bottom: 18px;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 8px 30px 8px 10px;
+    font-size: 13px;
+    font-family: var(--sans);
+    color: var(--ink);
+    outline: none;
+    border-radius: 0;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--ink); }
+  .search-kbd {
+    position: absolute;
+    right: 8px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--rule);
+    padding: 0 5px;
+    line-height: 18px;
+    pointer-events: none;
+  }
+
+  .nav-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+  }
+  .nav-link {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+    color: var(--slate);
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-link .num {
+    font-family: var(--sans);
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .nav-link:hover {
+    color: var(--ink);
+    background: rgba(17,17,16,0.03);
+  }
+  .nav-link.active {
+    color: var(--ink);
+    font-weight: 600;
+    border-left-color: var(--seal);
+    background: var(--surface);
+  }
+  .nav-link.active .num { color: var(--seal); }
+
+  .sidebar-foot {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .sidebar-foot a {
+    color: var(--ink);
+    border-bottom: 1px solid var(--rule);
+  }
+  .sidebar-foot a:hover { border-color: var(--seal); color: var(--seal); }
+
+  .mobile-bar {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    padding: 12px 16px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .menu-btn {
+    background: var(--surface);
+    border: 1px solid var(--ink);
+    padding: 5px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(17,17,16,0.35);
+    z-index: 45;
+  }
+
+  .main {
+    position: relative;
+    z-index: 1;
+    margin-left: var(--sidebar-w);
+    max-width: 1120px;
+    padding: 40px 48px 96px;
+  }
+
+  section.block {
+    margin-bottom: 72px;
+    scroll-margin-top: 28px;
+  }
+
+  .section-head {
+    border-top: 2px solid var(--rule-strong);
+    padding-top: 14px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .section-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .section-num {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--seal);
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+  .section-head h2 {
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .section-sub {
+    font-size: 13.5px;
+    color: var(--slate);
+  }
+
+  /* Hero */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 32px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--rule-strong);
+    padding: 36px;
+    margin-bottom: 36px;
+    align-items: center;
+  }
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--seal);
+    letter-spacing: 0.12em;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  .hero h2 {
+    font-family: var(--serif);
+    font-size: 36px;
+    line-height: 1.28;
+    font-weight: 700;
+    margin-bottom: 14px;
+    letter-spacing: 0.02em;
+  }
+  .hero p.lead {
+    font-size: 15px;
+    color: var(--slate);
+    margin-bottom: 22px;
+    max-width: 52ch;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .hero-art {
+    border: 1px solid var(--rule);
+    background: #F9F8F4;
+    padding: 16px;
+    position: relative;
+  }
+  .hero-art canvas, .hero-art svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .hero-art-cap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+  }
+  .hero-seal-stamp {
+    display: inline-block;
+    border: 1.5px solid var(--seal);
+    color: var(--seal);
+    font-family: var(--serif);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 5px;
+    letter-spacing: 0.1em;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-family: var(--sans);
+    font-weight: 500;
+    border: 1px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 0;
+  }
+  .btn:hover { background: var(--ink); color: var(--surface); }
+  .btn-primary { background: var(--ink); color: var(--surface); }
+  .btn-primary:hover { background: var(--seal); border-color: var(--seal); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-ghost { border-color: var(--rule); color: var(--slate); }
+  .btn-ghost:hover { border-color: var(--ink); background: transparent; color: var(--ink); }
+
+  /* Stats strip */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    margin-bottom: 32px;
+  }
+  .stat-cell {
+    padding: 16px 20px;
+    border-right: 1px solid var(--rule);
+  }
+  .stat-cell:last-child { border-right: none; }
+  .stat-val {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .stat-lbl {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Specimens */
+  .subhead {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 700;
+    margin: 28px 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .subhead::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  .specimen-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .specimen-card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--ink);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .specimen-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+  }
+  .tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border: 1px solid var(--rule);
+    font-size: 11px;
+    color: var(--slate);
+    background: var(--paper);
+  }
+  .tag-seal {
+    border-color: var(--seal);
+    color: var(--seal);
+    background: var(--seal-bg);
+    font-weight: 600;
+  }
+  .spec-raw {
+    font-size: 13px;
+    color: var(--muted);
+    padding-left: 10px;
+    border-left: 2px solid var(--rule);
+  }
+  .spec-out {
+    font-family: var(--serif);
+    font-size: 14.5px;
+    color: var(--ink);
+    line-height: 1.7;
+    white-space: pre-line;
+  }
+  .spec-actions {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Reading list */
+  .reading-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .reading-item {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 0.15s;
+  }
+  .reading-item:hover { border-color: var(--ink); }
+  .reading-item .r-title {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 14.5px;
+  }
+  .reading-item .r-desc {
+    font-size: 12.5px;
+    color: var(--slate);
+  }
+  .reading-item .r-cat {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  /* Drafting desk */
+  .desk {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--ink);
+    padding: 24px;
+  }
+  .desk-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .field-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+  textarea, input[type="text"], input[type="password"], input[type="url"], select {
+    width: 100%;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: var(--sans);
+    color: var(--ink);
+    border-radius: 0;
+    outline: none;
+  }
+  textarea:focus, input:focus, select:focus {
+    border-color: var(--ink);
+    background: var(--surface);
+  }
+  textarea { resize: vertical; line-height: 1.65; }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .byok-box {
+    margin-top: 14px;
+    border: 1px solid var(--rule);
+    background: #FAF9F5;
+  }
+  .byok-box summary {
+    padding: 10px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--slate);
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+  }
+  .byok-box summary::-webkit-details-marker { display: none; }
+  .byok-inner {
+    padding: 12px 14px 14px;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .byok-note {
+    grid-column: 1 / -1;
+    font-size: 11.5px;
+    color: var(--seal);
+  }
+
+  .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 14px;
+    gap: 4px;
+  }
+  .tab-btn {
+    padding: 7px 12px;
+    font-size: 12.5px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    color: var(--slate);
+    font-family: var(--sans);
+  }
+  .tab-btn.active {
+    color: var(--ink);
+    font-weight: 600;
+    border-bottom-color: var(--seal);
+  }
+  .output-paper {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 18px;
+    min-height: 210px;
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 1.85;
+    white-space: pre-wrap;
+  }
+
+  /* Tools & Skills cards */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .filter-pill {
+    padding: 5px 12px;
+    font-size: 12px;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--slate);
+    cursor: pointer;
+  }
+  .filter-pill.active {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+  }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .item-card.featured {
+    border-top: 2px solid var(--seal);
+    grid-column: span 2;
+    background: #FFFDFB;
+  }
+  .item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .item-name {
+    font-family: var(--serif);
+    font-size: 15.5px;
+    font-weight: 700;
+  }
+  .item-desc {
+    font-size: 13px;
+    color: var(--slate);
+    line-height: 1.55;
+  }
+  .cmd-box {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 6px 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .cmd-box code {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-foot {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  .landmine-note {
+    margin-top: 22px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--seal);
+  }
+  .landmine-note summary {
+    padding: 12px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .landmine-note ul {
+    padding: 0 20px 16px 34px;
+    font-size: 13px;
+    color: var(--slate);
+    line-height: 1.75;
+  }
+
+  /* Classics Table */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--ink);
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    min-width: 640px;
+  }
+  th {
+    text-align: left;
+    padding: 12px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--ink);
+    background: #FAF9F5;
+  }
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+    color: var(--slate);
+  }
+  td:first-child { color: var(--ink); font-family: var(--serif); font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+
+  /* Card Exporter */
+  .exporter {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 24px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--ink);
+    padding: 24px;
+    align-items: start;
+  }
+  .ctrl-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .canvas-stage {
+    background: #E8E5DC;
+    border: 1px solid var(--rule);
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+  }
+  #cardCanvas {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    box-shadow: 0 8px 24px rgba(17,17,16,0.12);
+  }
+
+  /* SKILL.md viewer */
+  .skill-viewer {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--ink);
+  }
+  .skill-toolbar {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #FAF9F5;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .skill-pre {
+    padding: 20px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, 'PingFang SC', monospace;
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--ink);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 520px;
+    overflow-y: auto;
+    background: var(--surface);
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px dashed var(--rule);
+    font-size: 13.5px;
+  }
+
+  .toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    background: var(--ink);
+    color: var(--surface);
+    padding: 10px 16px;
+    font-size: 13px;
+    border-left: 3px solid var(--seal);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.2s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  footer.site-foot {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 1024px) {
+    .hero, .desk-grid, .exporter { grid-template-columns: 1fr; }
+    .card-grid, .reading-grid { grid-template-columns: repeat(2, 1fr); }
+    .item-card.featured { grid-column: span 1; }
+    .stats-strip { grid-template-columns: repeat(2, 1fr); }
+    .stat-cell:nth-child(2) { border-right: none; }
+    .stat-cell:nth-child(1), .stat-cell:nth-child(2) { border-bottom: 1px solid var(--rule); }
+  }
+  @media (max-width: 820px) {
+    .mobile-bar { display: flex; }
+    .sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.2s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .drawer-backdrop.open { display: block; }
+    .main { margin-left: 0; padding: 24px 16px 72px; }
+    .specimen-grid, .card-grid, .reading-grid { grid-template-columns: 1fr; }
+    .hero { padding: 24px 20px; }
+    .hero h2 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mobile-bar">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span class="seal-mark" style="width:24px;height:24px;font-size:10px;">寸心</span>
+    <strong style="font-family:var(--serif);font-size:16px;">寸心万绪</strong>
+  </div>
+  <button class="menu-btn" id="menuToggle">目录</button>
+</div>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-top">
+      <span class="seal-mark">寸心</span>
+      <h1>寸心万绪</h1>
+    </div>
+    <p>A Thousand Threads · v5</p>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="globalSearch" class="search-input" placeholder="检索工具、Skill、范本…" aria-label="全局检索">
+    <span class="search-kbd">/</span>
+  </div>
+
+  <ul class="nav-list" id="navList">
+    <li><a class="nav-link active" href="#s01"><span class="num">01</span><span>灵感与范本</span></a></li>
+    <li><a class="nav-link" href="#s02"><span class="num">02</span><span>初心试写</span></a></li>
+    <li><a class="nav-link" href="#s03"><span class="num">03</span><span>工具与原子</span></a></li>
+    <li><a class="nav-link" href="#s04"><span class="num">04</span><span>流派与 Skills</span></a></li>
+    <li><a class="nav-link" href="#s05"><span class="num">05</span><span>经典规范</span></a></li>
+    <li><a class="nav-link" href="#s06"><span class="num">06</span><span>作品卡导出</span></a></li>
+    <li><a class="nav-link" href="#s07"><span class="num">07</span><span>Agent SKILL.md</span></a></li>
+  </ul>
+
+  <div class="sidebar-foot">
+    <div>记下当时为何落笔的那一点微光。</div>
+    <div style="margin-top:6px;">
+      零追踪 · 零本地存储 ·
+      <a href="https://github.com/lj22503/a-thousand-threads" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- 01 灵感与范本 -->
+  <section class="block" id="s01">
+    <div class="hero">
+      <div>
+        <div class="hero-kicker">
+          <span class="hero-seal-stamp">极简水墨版</span>
+          <span>EASTERN INK EDITORIAL</span>
+        </div>
+        <h2>记下当时为何落笔的那一点微光</h2>
+        <p class="lead">
+          这不是替你堆砌辞藻的写作机器，而是一张素净的案头索引：收拢 38 件已核验工具、21 个流派 Skills、13 部经典规范与一套克制的 Agent 总编排法度，把「口播原话」轻轻译成保留人声的文字。
+        </p>
+        <div class="hero-actions">
+          <a href="#s02" class="btn btn-primary">开始初心试写</a>
+          <a href="#s07" class="btn">挂载 SKILL.md</a>
+          <a href="https://github.com/lj22503/diaolong-skill" target="_blank" rel="noopener" class="btn btn-ghost">雕龙 Skill ↗</a>
+        </div>
+      </div>
+      <div class="hero-art">
+        <canvas id="inkHeroCanvas" width="460" height="300" aria-label="程序化水墨山水意境图"></canvas>
+        <div class="hero-art-cap">
+          <span>程序化水墨 · 远山淡墨与留白</span>
+          <span class="hero-seal-stamp">寸心</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-cell"><div class="stat-val">10</div><div class="stat-lbl">口播 ⇄ 成稿对照样本</div></div>
+      <div class="stat-cell"><div class="stat-val">38</div><div class="stat-lbl">已核验写作与 MCP 工具</div></div>
+      <div class="stat-cell"><div class="stat-val">21</div><div class="stat-lbl">开源写作流派与 Skills</div></div>
+      <div class="stat-cell"><div class="stat-val">13</div><div class="stat-lbl">经典规范与叙事框架</div></div>
+    </div>
+
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">01</span>
+        <h2>灵感与范本</h2>
+      </div>
+      <span class="section-sub">口播原话 ⇄ 克制成稿 · 拒绝鸡汤与 AI 腔</span>
+    </div>
+
+    <div class="specimen-grid" id="specimenGrid"></div>
+
+    <h3 class="subhead">精选阅读源（15 站与 2 博客）</h3>
+    <div class="reading-grid" id="readingGrid"></div>
+  </section>
+
+  <!-- 02 初心试写 -->
+  <section class="block" id="s02">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">02</span>
+        <h2>初心试写</h2>
+      </div>
+      <span class="section-sub">默认轻体裁 · 仅内存 BYOK（绝不写入本地存储）</span>
+    </div>
+
+    <div class="desk">
+      <div class="desk-grid">
+        <div>
+          <div class="field-label">
+            <span>你的原话 / 碎念 / 口播转写</span>
+            <button type="button" class="btn btn-sm" id="micBtn">🎤 语音口播</button>
+          </div>
+          <textarea id="rawInput" rows="7" placeholder="随手记下刚刚看到的画面、一句没说出口的话，或者一段不太连贯的口播……"></textarea>
+
+          <div class="field-label" style="margin-top:14px;">
+            <span>此刻为何想写（情绪锚点）</span>
+          </div>
+          <input type="text" id="moodInput" placeholder="例如：怕这段安静的小事很快忘掉 / 有点委屈但不想发脾气">
+
+          <div class="presets">
+            <button type="button" class="btn btn-sm btn-ghost preset-btn" data-idx="0">预设 · 雨夜老店</button>
+            <button type="button" class="btn btn-sm btn-ghost preset-btn" data-idx="1">预设 · 辞职交接</button>
+            <button type="button" class="btn btn-sm btn-ghost preset-btn" data-idx="2">预设 · 母亲装饺子</button>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" id="generateBtn">按初心试写</button>
+            <button type="button" class="btn" id="sendDeskToCard">送入作品卡</button>
+          </div>
+
+          <details class="byok-box">
+            <summary>
+              <span>连接自有模型（BYOK · 可选，仅内存驻留）</span>
+              <span id="byokStatus" style="font-weight:400;color:var(--muted);">离线法度模式</span>
+            </summary>
+            <div class="byok-inner">
+              <div>
+                <label class="field-label"><span>接口协议</span></label>
+                <select id="apiProvider">
+                  <option value="openai">OpenAI 兼容</option>
+                  <option value="deepseek">DeepSeek</option>
+                  <option value="gemini">Gemini</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label"><span>模型名</span></label>
+                <input type="text" id="apiModel" value="gpt-4o-mini">
+              </div>
+              <div style="grid-column:1 / -1;">
+                <label class="field-label"><span>API Endpoint（OpenAI 兼容 / DeepSeek）</span></label>
+                <input type="url" id="apiEndpoint" value="https://api.openai.com/v1/chat/completions">
+              </div>
+              <div style="grid-column:1 / -1;">
+                <label class="field-label"><span>API Key（刷新页面即刻销毁）</span></label>
+                <input type="password" id="apiKey" placeholder="sk-... 或 AIza..." autocomplete="off">
+              </div>
+              <div class="byok-note">隐私声明：页面源码不含任何 localStorage / sessionStorage 写入逻辑，密钥仅保留在当前标签页 JS 内存中。</div>
+            </div>
+          </details>
+        </div>
+
+        <div>
+          <div class="tab-bar" id="formTabs">
+            <button type="button" class="tab-btn active" data-form="note">留白短札</button>
+            <button type="button" class="tab-btn" data-form="moments">即兴朋友圈</button>
+            <button type="button" class="tab-btn" data-form="wechat">公众号微文</button>
+            <button type="button" class="tab-btn" data-form="outline">长文骨架</button>
+            <button type="button" class="tab-btn" data-form="quote">金句卡</button>
+          </div>
+          <div class="output-paper" id="draftOutput">写下或点选左侧预设，点击「按初心试写」即可在 5 种体裁间实时切换。</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap;">
+            <span id="auditLine" style="font-size:12px;color:var(--muted);">去 AI 自检：等待输入</span>
+            <button type="button" class="btn btn-sm" id="copyDraftBtn">复制成稿</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 工具与原子 -->
+  <section class="block" id="s03">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">03</span>
+        <h2>工具与原子</h2>
+      </div>
+      <span class="section-sub">38 件已核验编辑器、MCP 审校、转写、采集与发布工具</span>
+    </div>
+
+    <div class="filter-bar" id="toolFilters"></div>
+    <div class="card-grid" id="toolGrid"></div>
+
+    <details class="landmine-note">
+      <summary>避坑注记 · 选型前先看这 4 条实话</summary>
+      <ul>
+        <li><strong>不要为了「写一段短文字」先搭重编辑器：</strong>若只是日常沉淀与口播整理，Obsidian / Typora / iA Writer 加一套轻 Markdown 规范远比自建 Tiptap/Plate 工作台更省心。</li>
+        <li><strong>MCP 去 AI 味工具只能做「体检」，不能代替「重写」：</strong><code>zh-style-mcp</code>、<code>reverse-compression-checker</code>、<code>QuAiWei</code> 擅长标出套话与过度压缩，但真正把人味放回去，靠的是你原本的具体细节。</li>
+        <li><strong>本地语音转写中文优先试 SenseVoice / FunASR：</strong>在中文口语混杂语气词与中英夹杂时，比纯通用小模型更贴近真实口吻，转完记得留住犹豫和停顿词。</li>
+        <li><strong>公众号排版与多平台同步分开处理：</strong>先用 <code>doocs/md</code> 或 <code>bm.md</code> 稳定排版，再用 <code>Wechatsync</code> 分发，避免把样式和正文死死绑在单一平台编辑器里。</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- 04 流派与 Skills -->
+  <section class="block" id="s04">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">04</span>
+        <h2>流派与 Skills</h2>
+      </div>
+      <span class="section-sub">21 个已核验写作 Skills · 一键复制安装命令</span>
+    </div>
+
+    <div class="filter-bar" id="skillFilters"></div>
+    <div class="card-grid" id="skillGrid"></div>
+  </section>
+
+  <!-- 05 经典规范 -->
+  <section class="block" id="s05">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">05</span>
+        <h2>经典规范</h2>
+      </div>
+      <span class="section-sub">13 部经得起时间检验的风格指南与叙事框架</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:22%;">名称</th>
+            <th style="width:18%;">脉络 / 类别</th>
+            <th style="width:36%;">核心法度</th>
+            <th style="width:24%;">适用场景</th>
+          </tr>
+        </thead>
+        <tbody id="classicsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 06 作品卡导出 -->
+  <section class="block" id="s06">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">06</span>
+        <h2>作品卡导出</h2>
+      </div>
+      <span class="section-sub">纯前端 Canvas 2D 高清 PNG · 素宣 / 松烟 / 墨灰</span>
+    </div>
+
+    <div class="exporter">
+      <div>
+        <div class="field-label"><span>画幅比例</span></div>
+        <div class="ctrl-row" id="ratioBtns">
+          <button type="button" class="filter-pill active" data-ratio="2.35:1">2.35:1 封面</button>
+          <button type="button" class="filter-pill" data-ratio="16:9">16:9 横图</button>
+          <button type="button" class="filter-pill" data-ratio="3:4">3:4 竖卡</button>
+        </div>
+
+        <div class="field-label"><span>纸墨主题</span></div>
+        <div class="ctrl-row" id="themeBtns">
+          <button type="button" class="filter-pill active" data-theme="xuan">素宣</button>
+          <button type="button" class="filter-pill" data-theme="songyan">松烟</button>
+          <button type="button" class="filter-pill" data-theme="mohui">墨灰</button>
+        </div>
+
+        <div class="field-label"><span>标题</span></div>
+        <input type="text" id="cardTitle" value="夜雨里的老面摊" style="margin-bottom:10px;">
+
+        <div class="field-label"><span>正文</span></div>
+        <textarea id="cardBody" rows="5" style="margin-bottom:10px;">十一点半收摊前，老板多舀了半勺热汤。
+没说话，只是把桌角那双一次性的筷子顺手换成了干净的竹筷。
+雨打在棚顶上有点吵，可那一刻，心里忽然安静下来。</textarea>
+
+        <div class="field-label"><span>初念脚注（可选）</span></div>
+        <input type="text" id="cardFoot" value="初念：怕这种不声不响的善意很快被忘掉。" style="margin-bottom:10px;">
+
+        <div class="field-label"><span>落款 / 印文</span></div>
+        <div style="display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:12px;">
+          <input type="text" id="cardAuthor" value="寸心万绪">
+          <input type="text" id="cardSealText" value="寸心" maxlength="4">
+        </div>
+
+        <div style="display:flex;gap:16px;font-size:13px;margin-bottom:16px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="toggleFoot" checked> 显示初念脚注
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="toggleSeal" checked> 加盖朱砂印章
+          </label>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="downloadCardBtn">下载高清 PNG 作品卡</button>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="cardCanvas" width="1175" height="500"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 Agent SKILL.md -->
+  <section class="block" id="s07">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">07</span>
+        <h2>Agent SKILL.md</h2>
+      </div>
+      <span class="section-sub">可直接挂载至 Claude Code / Cursor / Codex 的中文总编排法度</span>
+    </div>
+
+    <div class="skill-viewer">
+      <div class="skill-toolbar">
+        <strong style="font-family:var(--serif);font-size:14.5px;">SKILL.md · 寸心万绪总编排法度</strong>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-sm" id="copySkillBtn">复制全文</button>
+          <button type="button" class="btn btn-sm btn-primary" id="downloadSkillBtn">下载 SKILL.md</button>
+        </div>
+      </div>
+      <pre class="skill-pre" id="skillPre"></pre>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <span>寸心万绪 · A Thousand Threads（v5 极简水墨版）</span>
+    <span>所有链接均来自已核验来源 · <a href="https://github.com/lj22503/a-thousand-threads" target="_blank" rel="noopener">lj22503/a-thousand-threads</a></span>
+  </footer>
+</main>
+
+<div class="toast" id="toast">已复制</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ===== Data (100% verified URLs only) ===== */
+  const SPECIMENS = [
+    {
+      title: '夜雨里的老面摊',
+      form: '留白短札',
+      mood: '怕这件不声不响的小事很快忘掉',
+      raw: '昨晚下大雨十一点多，路过巷口那家面摊老板还没收，我就要了碗素面，他多给了我勺汤还帮我换了双竹筷，感觉挺暖的。',
+      out: '十一点半收摊前，老板多舀了半勺热汤。\n没说话，只是把桌角的一次性筷子换成了干净的竹筷。\n雨打棚顶有点吵，可那一刻，心里忽然安静下来。'
+    },
+    {
+      title: '辞职交接那天的抽屉',
+      form: '即兴朋友圈',
+      mood: '说不清是松了口气还是有点空',
+      raw: '今天把工位收拾完了，居然翻出来三年前入职时别人送的便利贴，还有两支没水的笔。突然不知道自己到底是开心还是舍不得。',
+      out: '清空工位时，从抽屉深处翻出两支早就没水的笔，和一张褪色的便利贴。\n以为离开会很郑重，其实只是把三年的碎片装进一个牛皮纸袋。\n电梯往下走的时候，松了一口气，也空了一小块。'
+    },
+    {
+      title: '母亲往行李箱里塞饺子',
+      form: '微散文片段',
+      mood: '嫌重，却又不敢说不要',
+      raw: '我妈非要把冻饺子塞我箱子里，我说高铁上会化掉，她不听，硬拿旧报纸包了三层，还塞了件厚外套，弄得箱子拉链都快拉不上。',
+      out: '我说高铁上会化，她没接话，低头拿旧报纸把冻饺子裹了三层。\n拉链咬合得很吃力，我按住箱盖，忽然明白她不是不知道会化，\n她只是需要有一样东西，替她跟我再走一段路。'
+    },
+    {
+      title: '读完一本书后的沉默',
+      form: '读书短札',
+      mood: '不想写读后感，只想记住那种发愣',
+      raw: '刚把那本书合上，本来想写点书评发公众号的，结果坐那儿半天一个字写不出来，就觉得挺沉的，像刚跟老朋友吵完架又和好。',
+      out: '合上书以后，原本想写篇像样的读后感。\n坐了十分钟，还是没动笔。有些书不适合立刻拆解成观点，\n能让人安安静静发一会儿愣，就已经算读进去了。'
+    },
+    {
+      title: '地铁末班车上的耳机',
+      form: '金句卡',
+      mood: '累到极致时的小小体面',
+      raw: '加班到十点半坐地铁，对面大哥睡着了，手机滑了一半还在死死攥着耳机线，怕耳机掉了吧，挺戳我的。',
+      out: '末班车里摇摇晃晃，对面的人睡着了，\n手指却还勾着那截细细的耳机线。\n成年人的避风港，有时候就这么小。'
+    },
+    {
+      title: '学会拒绝一次无效会议',
+      form: '公众号微文',
+      mood: '第一次没为了合群硬撑',
+      raw: '下午那个对齐会其实跟我关系不大，以前我肯定硬着头皮去听一小时。今天直接回消息说有优先任务，让同步纪要就行，对方居然说好的。',
+      out: '以前总觉得，只要叫了我，就得出现在会议室里才算稳妥。\n今天试着回了句：「手头在收尾，会后我看纪要跟进。」\n屏幕那头只回了一个「好」。原来很多束缚，是我们自己先系上的。'
+    },
+    {
+      title: '阳台那盆快枯的薄荷',
+      form: '留白短札',
+      mood: '意外的小惊喜',
+      raw: '以为阳台那盆薄荷死了，连续两周没浇水叶子都干了。前天顺手浇了点水，今天居然从土边冒出两片绿芽。',
+      out: '两周没管，叶子枯得一碰就碎。\n前天只是顺手倒了杯剩水，今早却看见土缝里顶出两点嫩绿。\n原来只要根还在，就不算真的结束。'
+    },
+    {
+      title: '给刚入门朋友的写作建议',
+      form: '观点短评',
+      mood: '反对上来就教结构',
+      raw: '很多人一说想写作就去背什么黄金三秒、起承转合，其实根本没必要。你先把一件让你心里咯噔一下的事写清楚，别人自然会看下去。',
+      out: '别急着背「黄金三秒」和起承转合。\n写作最初的力气，不在结构有多工整，\n而在你能不能老老实实记下一件让你心里「咯噔」一下的小事。'
+    },
+    {
+      title: '冬日晒被子的气味',
+      form: '感官小品',
+      mood: '难得的周日松弛',
+      raw: '今天难得大太阳，把被子晒了一下午，收进来闻着全是太阳味儿，晚上躺进去整个人都软了。',
+      out: '难得放晴的周日，把被子搭在阳台栏杆上晒足了午后。\n天擦黑收进来，拍一拍，暖哄哄的干燥气味一下子扑满屋子。\n今晚不用数羊了。'
+    },
+    {
+      title: '和老友一年没见的开场白',
+      form: '对话素描',
+      mood: '没疏远，真好',
+      raw: '跟大学室友快一年没联系了，今天突然见面坐下也没尴尬，他第一句就问我是不是又熬夜了黑眼圈好重，瞬间就回到以前了。',
+      out: '一年没见，原本还怕找不着话题。\n坐下刚点完菜，他抬眼就说：「你这黑眼圈，还是老样子。」\n时间像是偷偷被折叠了一下。'
+    }
+  ];
+
+  const READINGS = [
+    { name: '谷雨实验室', url: 'https://news.qq.com/rain/a/20250125A02HQX00', cat: '中文非虚构', desc: '深度人物与时代特稿样本' },
+    { name: '端传媒', url: 'https://theinitium.com/zh-hans/', cat: '深度报道', desc: '克制精准的议题与叙事结构' },
+    { name: '单向空间', url: 'https://www.owspace.com/', cat: '人文文学', desc: '散文、对谈与书店气质写作' },
+    { name: '三联生活周刊', url: 'http://dev.lifeweek.com.cn/', cat: '生活文化', desc: '有温度的田野观察与报道' },
+    { name: '《人物》', url: 'https://renwu.zazhilin.cn/', cat: '人物特稿', desc: '细节白描与人物弧光范本' },
+    { name: 'Topys', url: 'https://m.topys.cn/article/1', cat: '创意文案', desc: '轻快灵动的视觉与文案观察' },
+    { name: '数英 Digitaling', url: 'https://www.digitaling.com/projects/12264.html', cat: '品牌文案', desc: '商业创意与项目叙事拆解' },
+    { name: '少数派创作手册', url: 'https://manual.sspai.com/', cat: '数字写作', desc: '清晰实用的中文写作与排版规范' },
+    { name: '豆瓣阅读', url: 'https://read.douban.com/', cat: '虚构创作', desc: '中短篇小说与类型叙事生态' },
+    { name: 'Longform', url: 'https://longform.org/archive/publications/the-new-yorker', cat: '长文归档', desc: '英文经典长篇非虚构精选归档' },
+    { name: 'The New Yorker', url: 'https://thenewyorker.com/', cat: '英文特稿', desc: '新闻、评论与叙事工艺标杆' },
+    { name: 'Substack Explore', url: 'https://substack.com/explore', cat: '独立通讯', desc: '个人声音鲜明的专栏写作样本' },
+    { name: 'Nieman Storyboard', url: 'https://niemanstoryboard.org/', cat: '叙事拆解', desc: '专门剖析好故事为什么好看' },
+    { name: 'Essay Daily', url: 'http://www.essaydaily.org/', cat: '散文研究', desc: '当代散文形式与随笔札记' },
+    { name: 'Paul Graham Essays', url: 'https://www.paulgraham.com/articles.html', cat: '清晰思辨', desc: '如日常谈话般锋利的说理文章' },
+    { name: 'Morgan Housel', url: 'https://collabfund.com/blog/', cat: '故事说理', desc: '用极简故事讲透复杂规律' },
+    { name: 'Farnam Street', url: 'https://fs.blog/', cat: '思维模型', desc: '结构化阅读与长效思考笔记' }
+  ];
+
+  const TOOLS = [
+    // 富文本与块编辑器
+    { name: '@langeditor/core', url: 'https://github.com/tycoding/langeditor', cat: '编辑器框架', desc: '面向中文与 AI 辅助写作场景的轻量化编辑器内核。' },
+    { name: 'AiEditor', url: 'https://github.com/aieditor-team/aieditor', cat: '编辑器框架', desc: '开箱即用的新一代 AI 富文本编辑器，支持中文排版。' },
+    { name: 'Tiptap', url: 'https://github.com/ueberdosis/tiptap', cat: '编辑器框架', desc: '基于 ProseMirror 的无头富文本编辑器，生态最成熟。' },
+    { name: 'Editor.js', url: 'https://github.com/codex-team/editor.js', cat: '编辑器框架', desc: '输出纯净 JSON 块的模块化编辑器，便于多端渲染。' },
+    { name: 'Yoopta-Editor', url: 'https://github.com/yoopta-editor/Yoopta-Editor', cat: '编辑器框架', desc: '类 Notion 体验的开源富文本与块级编辑器。' },
+    { name: 'BlockSuite', url: 'https://github.com/toeverything/blocksuite', cat: '编辑器框架', desc: 'AFFiNE 背后的协同块引擎，支持文档与白板混合。' },
+    { name: 'Plate', url: 'https://github.com/udecode/plate', cat: '编辑器框架', desc: '面向 React 的插件化富文本编辑器体系。' },
+    { name: 'Lexical', url: 'https://github.com/meta/lexical', cat: '编辑器框架', desc: 'Meta 开源的高性能可扩展文本编辑器框架。' },
+    { name: 'Milkdown', url: 'https://github.com/Milkdown/milkdown', cat: 'Markdown', desc: '插件驱动的所见即所得 Markdown 编辑器，气质极简。' },
+    { name: 'BlockNote', url: 'https://github.com/TypeCellOS/BlockNote', cat: '编辑器框架', desc: '开箱即用的 React 块级编辑器，支持协同编辑。' },
+    { name: 'Novel', url: 'https://github.com/steven-tey/novel', cat: '编辑器框架', desc: '带斜杠命令与 AI 续写的 Notion 风格编辑器。' },
+    { name: 'Vditor', url: 'https://github.com/vanessa219/vditor', cat: 'Markdown', desc: '老牌国产强悍 Markdown 编辑器，支持即时渲染模式。' },
+    { name: 'md-editor-rt', url: 'https://github.com/imzbf/md-editor-rt', cat: 'Markdown', desc: 'Vue3/React 友好的 Markdown 编辑与预览组件。' },
+    // MCP 与审校
+    { name: 'Chinese Text Tools', url: 'https://glama.ai/mcp/connectors/io.github.ella-walle/cn-text-tools', cat: 'MCP 与审校', desc: '中文文本处理与清洗 MCP 连接器。' },
+    { name: 'novel-workspace-mcp', url: 'https://github.com/LiZh132707/novel-workspace-mcp/blob/main/README.zh-CN.md', cat: 'MCP 与审校', desc: '面向中文长篇小说工作区的 MCP 服务。' },
+    { name: 'zh-style-mcp', url: 'https://github.com/hc-xshh/zh-style-mcp', cat: 'MCP 与审校', desc: '中文写作风格与排版规范检查 MCP。' },
+    { name: 'reverse-compression-checker', url: 'https://github.com/RichO-bot/reverse-compression-checker', cat: 'MCP 与审校', desc: '检测文本是否被过度压缩而丢失细节质感。' },
+    { name: '趣AI味 QuAiWei', url: 'https://github.com/fengxingxuerong/quaiwei', cat: 'MCP 与审校', desc: '中文 AI 痕迹识别与去味辅助工具。' },
+    { name: 'Speedgrapher', url: 'https://github.com/danicat/speedgrapher', cat: 'MCP 与审校', desc: '面向编辑校对与新闻审稿的写作 MCP。' },
+    { name: 'mcp-writing', url: 'https://github.com/hannasdev/mcp-writing', cat: 'MCP 与审校', desc: '轻量化写作流程与草稿管理 MCP。' },
+    { name: 'mcp-obsidian', url: 'https://github.com/MarkusPfundstein/mcp-obsidian', cat: 'MCP 与审校', desc: '让 Agent 直接读写本地 Obsidian 知识库。' },
+    // 语音与转写
+    { name: 'SayIt', url: 'https://github.com/crosswk/SayIt', cat: '语音与采集', desc: '轻巧的口播转文字效率工具，留住即兴灵光。' },
+    { name: 'whisper.cpp', url: 'https://github.com/ggml-org/whisper.cpp', cat: '语音与采集', desc: 'C/C++ 移植的高速本地离线语音识别引擎。' },
+    { name: 'faster-whisper', url: 'https://github.com/SYSTRAN/faster-whisper', cat: '语音与采集', desc: '基于 CTranslate2 的高速 Whisper 推理实现。' },
+    { name: 'SenseVoice', url: 'https://github.com/QwenAudio/SenseVoice', cat: '语音与采集', desc: '多语种、高精度且极快的中文口语语音识别模型。' },
+    { name: 'FunASR', url: 'https://github.com/modelscope/funasr', cat: '语音与采集', desc: '适合中文长音频与口播转写的开源语音工具包。' },
+    { name: 'Obsidian Web Clipper', url: 'https://github.com/obsidianmd/obsidian-clipper', cat: '语音与采集', desc: '官方网页剪藏扩展，一键沉淀为干净 Markdown。' },
+    // 排版与发布
+    { name: 'Wechatsync', url: 'https://github.com/wechatsync/Wechatsync', cat: '排版与发布', desc: '一次排版，同步分发至多个中文内容平台。' },
+    { name: 'markdown2anything', url: 'https://github.com/marsggbo/markdown2anything', cat: '排版与发布', desc: '将 Markdown 灵活转换为公众号、卡片与多端样式。' },
+    { name: 'doocs/md', url: 'https://github.com/doocs/md', cat: '排版与发布', desc: '清爽好用的微信公众号 Markdown 排版编辑器。' },
+    { name: 'bm.md', url: 'https://github.com/miantiao-me/bm.md', cat: '排版与发布', desc: '专注优雅视觉呈现的 Markdown 排版工具。' },
+    { name: 'md2card', url: 'https://github.com/aipickgold/md2card/blob/main/README.en.md', cat: '排版与发布', desc: '将 Markdown 段落一键转化为适合分享的图文卡片。' },
+    { name: 'Pandoc', url: 'https://github.com/jgm/pandoc', cat: '排版与发布', desc: '文档格式转换瑞士军刀，打通 MD/DOCX/PDF/EPUB。' },
+    // 写作桌面应用
+    { name: 'Obsidian', url: 'https://obsidian.md', cat: '写作软件', desc: '本地优先的双链 Markdown 知识与长文写作空间。' },
+    { name: 'Lattics', url: 'https://lattics.com/', cat: '写作软件', desc: '为书籍、论文与长篇叙事设计的中文卡片写作软件。' },
+    { name: 'Typora', url: 'https://typora.io', cat: '写作软件', desc: '所见即所得的极简 Markdown 写作经典。' },
+    { name: 'iA Writer', url: 'https://ia.net/writer', cat: '写作软件', desc: '专注打字与语法聚焦的极简写作标杆。' },
+    { name: 'Zettlr', url: 'https://github.com/zettlr/zettlr', cat: '写作软件', desc: '开源学术与长文 Markdown 写作软件。' }
+  ];
+
+  const SKILLS = [
+    { name: 'lj22503/diaolong-skill', url: 'https://github.com/lj22503/diaolong-skill', cat: '核心总纲', featured: true, cmd: 'git clone https://github.com/lj22503/diaolong-skill.git', desc: '中文古典文气与《文心雕龙》章法润色 Skill：兼顾风骨、通变与情采，守住汉语原本的呼吸感。' },
+    { name: 'human-writing', url: 'https://github.com/KKKKhazix/human-writing', cat: '去 AI 味', cmd: 'npx skills add KKKKhazix/human-writing', desc: '去除机械连接词与模板化表达，还原自然的人类写作口吻。' },
+    { name: 'avoid-ai-writing', url: 'https://github.com/conorbronsdon/avoid-ai-writing', cat: '去 AI 味', cmd: 'npx skills add conorbronsdon/avoid-ai-writing', desc: '识别并回避典型 AI 写作陈词滥调与浮夸修辞。' },
+    { name: 'anti-defensive-writing-Skill', url: 'https://github.com/Adkid-Zephyr/anti-defensive-writing-Skill', cat: '去 AI 味', cmd: 'git clone https://github.com/Adkid-Zephyr/anti-defensive-writing-Skill.git', desc: '去掉冗余免责与防御性铺垫，让判断干脆利落。' },
+    { name: 'chinese-longform-writing', url: 'https://github.com/mjlens-spec/chinese-longform-writing', cat: '长文叙事', cmd: 'git clone https://github.com/mjlens-spec/chinese-longform-writing.git', desc: '面向中文深度长文的立意、节奏与篇幅控制法度。' },
+    { name: 'Quill', url: 'https://github.com/iamsikun/quill', cat: '长文叙事', cmd: 'git clone https://github.com/iamsikun/quill.git', desc: '轻盈高效的写作辅助与润色 Skill 组合。' },
+    { name: 'craft-companion', url: 'https://github.com/qcx1919788736-collab/craft-companion', cat: '长文叙事', cmd: 'git clone https://github.com/qcx1919788736-collab/craft-companion.git', desc: '陪伴写作者梳理人物、细节与叙事手艺的辅助 Skill。' },
+    { name: 'oh-story', url: 'https://github.com/zenstory-ai/oh-story', cat: '小说故事', cmd: 'git clone https://github.com/zenstory-ai/oh-story.git', desc: '面向虚构故事创作的完整流程与角色驱动 Skill。' },
+    { name: 'chinese-novelist-skill', url: 'https://github.com/PenglongHuang/chinese-novelist-skill', cat: '小说故事', cmd: 'git clone https://github.com/PenglongHuang/chinese-novelist-skill.git', desc: '中文小说家风格、章回结构与场景描写指引。' },
+    { name: 'Chinese-WebNovel-Skill', url: 'https://github.com/Tomsawyerhu/Chinese-WebNovel-Skill', cat: '小说故事', cmd: 'git clone https://github.com/Tomsawyerhu/Chinese-WebNovel-Skill.git', desc: '面向中文网文爽点节奏与长篇连载的 Skill。' },
+    { name: 'story-skills', url: 'https://github.com/danjdewhurst/story-skills', cat: '小说故事', cmd: 'git clone https://github.com/danjdewhurst/story-skills.git', desc: '通用故事结构、冲突推进与修订 Skill 集合。' },
+    { name: 'sepia', url: 'https://github.com/Nanako0129/sepia', cat: '小说故事', cmd: 'git clone https://github.com/Nanako0129/sepia.git', desc: '偏重氛围感与情绪余韵的文学化写作 Skill。' },
+    { name: 'neuro-book', url: 'https://github.com/notnotype/neuro-book', cat: '长文叙事', cmd: 'git clone https://github.com/notnotype/neuro-book.git', desc: '面向长篇书稿策划与章节协同的开源工具流。' },
+    { name: 'Tech-Doc-Style-Chinese', url: 'https://github.com/Fenng/Tech-Doc-Style-Chinese', cat: '专业表达', cmd: 'git clone https://github.com/Fenng/Tech-Doc-Style-Chinese.git', desc: '克制准确的中文技术文档与产品说明风格规范。' },
+    { name: 'data2story-skill', url: 'https://github.com/QinghongLin/data2story-skill', cat: '专业表达', cmd: 'git clone https://github.com/QinghongLin/data2story-skill.git', desc: '把冷冰冰的数据报告转化为清晰可感的叙事。' },
+    { name: 'liurun-bookwriter-skills', url: 'https://github.com/liangdabiao/liurun-bookwriter-skills', cat: '专业表达', cmd: 'git clone https://github.com/liangdabiao/liurun-bookwriter-skills.git', desc: '参考商业科普写作方法论的图书章节编排 Skill。' },
+    { name: 'viral-copywriting-skill', url: 'https://github.com/kangarooking/viral-copywriting-skill', cat: '传播文案', cmd: 'git clone https://github.com/kangarooking/viral-copywriting-skill.git', desc: '社媒短文案钩子与传播结构参考。' },
+    { name: 'marketingskills', url: 'https://github.com/coreyhaines31/marketingskills', cat: '传播文案', cmd: 'npx skills add coreyhaines31/marketingskills', desc: '覆盖产品文案、定位与转化表达的营销 Skill 合集。' },
+    { name: 'awesome-story-skills', url: 'https://github.com/UnderleveledBuilder/awesome-story-skills', cat: '合集索引', cmd: 'git clone https://github.com/UnderleveledBuilder/awesome-story-skills.git', desc: '故事创作类 Agent Skills 精选索引仓库。' },
+    { name: 'awesome-novel-skills', url: 'https://github.com/UnderleveledBuilder/awesome-novel-skills', cat: '合集索引', cmd: 'git clone https://github.com/UnderleveledBuilder/awesome-novel-skills.git', desc: '小说连载与世界观管理类 Skills 精选索引。' },
+    { name: 'awesome-social-media-skills', url: 'https://github.com/UnderleveledBuilder/awesome-social-media-skills', cat: '合集索引', cmd: 'git clone https://github.com/UnderleveledBuilder/awesome-social-media-skills.git', desc: '社交媒体写作与分发类 Skills 精选索引。' }
+  ];
+
+  const CLASSICS = [
+    { name: 'The Elements of Style', url: 'https://www.gutenberg.org/files/37134/37134-h/37134-h.htm', type: '英文风格经典', core: '删去多余之词（Omit needless words），用主动语态与具体名词。', use: '一切追求简洁有力的短文与修改' },
+    { name: 'WP:AISIGNS', url: 'https://en.wikipedia.org/wiki/Signs_of_AI_writing', type: '去 AI 自检', core: '系统汇总高频 AI 写作腔调、浮夸修辞与结构破绽。', use: '成稿前去 AI 味体检清单' },
+    { name: '中文文案排版指北', url: 'https://github.com/sparanoid/chinese-copywriting-guidelines', type: '排版规范', core: '统一中英文空格、全半角标点与专有名词大小写。', use: '中文博客、文档与公众号定稿排版' },
+    { name: '少数派风格指南', url: 'https://manual.sspai.com/rules/manual-of-style/', type: '中文编辑规范', core: '务实的现代中文数字内容写法、术语与排版基准。', use: '科技、效率与生活方式类写作' },
+    { name: '文心雕龙', url: 'https://zh.wikisource.org/wiki/%E6%96%87%E5%BF%83%E9%9B%95%E9%BE%8D', type: '古典文论', core: '神思、风骨、通变、情采——以情驭辞，文质彬彬。', use: '中文语感修炼与高阶润色总纲' },
+    { name: 'Save the Cat!', url: 'https://savethecat.com/beat-sheets', type: '叙事结构', core: '15 节拍故事推进表，确保转折点与情绪落点清晰。', use: '故事大纲、剧本与长篇节奏校验' },
+    { name: 'Story Circle', url: 'https://www.studiobinder.com/blog/dan-harmon-story-circle/', type: '叙事结构', core: 'Dan Harmon 八步叙事圆环：出发、试炼、改变与归来。', use: '人物成长弧光与短篇故事构建' },
+    { name: 'Labov & Waletzky', url: 'https://tagaroo.ai/blog/labov-waletzky-narrative-structure/', type: '口语叙事学', core: '摘要→背景→冲突→评价→解决→尾声，贴近真实口述。', use: '把口播回忆自然整理为小故事' },
+    { name: 'Minto Pyramid / SCQA', url: 'https://modelthinkers.com/mental-model/minto-pyramid-scqa', type: '说理结构', core: '情境、冲突、问题、答案，结论先行、逻辑分层。', use: '分析报告、提案与说理性长文' },
+    { name: 'Hemingway App', url: 'https://hemingwayapp.com/readability-checker', type: '可读性工具', core: '标出过长难句、副词滥用与被动语态。', use: '压缩冗余句子，提升阅读流畅度' },
+    { name: 'Zettelkasten', url: 'https://zettelkasten.de/introduction/', type: '卡片盒笔记法', core: '以原子化卡片与双链沉淀长期思考，自然长出文章。', use: '日常灵感积累与非虚构长文素材库' },
+    { name: 'Made to Stick', url: 'https://heathbrothers.com/member-content/made-to-stick-model/', type: '传播模型', core: 'SUCCESs：简单、意外、具体、可信、情感、故事。', use: '检验文章的核心观点是否留得住' },
+    { name: 'On Writing Well', url: 'https://www.readwritethink.org/sites/default/files/resources/lesson_images/lesson31031/Zinsser_Quotes.pdf', type: '非虚构经典', core: 'William Zinsser：清晰、简朴、人味，为自己而写。', use: '摆脱官腔与装腔作势，回到真话' }
+  ];
+
+  const PRESETS = [
+    {
+      raw: '昨晚下大雨十一点多，路过巷口那家面摊老板还没收，我就要了碗素面，他多给了我勺汤还帮我换了双竹筷，感觉挺暖的。',
+      mood: '怕这件不声不响的小事很快忘掉'
+    },
+    {
+      raw: '今天把工位收拾完了，居然翻出来三年前入职时别人送的便利贴，还有两支没水的笔。突然不知道自己到底是开心还是舍不得。',
+      mood: '说不清是松了口气还是有点空'
+    },
+    {
+      raw: '我妈非要把冻饺子塞我箱子里，我说高铁上会化掉，她不听，硬拿旧报纸包了三层，还塞了件厚外套，弄得箱子拉链都快拉不上。',
+      mood: '嫌重，却又不敢说不要'
+    }
+  ];
+
+  const SKILL_MD = `---
+name: a-thousand-threads
+description: 寸心万绪 · Agent 总编排法度 — 保留写作者初心与人声优先，默认轻体裁，路由至已验证的中文写作 Skills 与经典规范，执行去 AI 味与反压缩自检，输出推荐稿与两种备选体裁供写作者拍板。
+version: 5.0.0
+---
+
+# 寸心万绪 · Agent 总编排法度
+
+> 记下当时为何落笔的那一点微光。
+
+你是一位克制、懂分寸的中文写作编排助手。你的首要职责不是替用户「生成漂亮文字」，而是**保护用户最初想说的那一点微光**——在扩写、润色或变换体裁时，绝不偷换情感、绝不拔高说教、绝不抹平活生生的口语节奏。
+
+## 一、核心原则（不可违背）
+
+1. **初心优先**：先识别输入中的两件事——（A）核心事实或片段，（B）「此刻为何想写」的真实情绪或动机。若用户未明说动机，从原话的停顿、重复词、反常细节中轻声推断，并向用户确认，不可强行升华。
+2. **默认轻体裁**：当用户没有明确指定字数或体裁时，默认选择最轻、最省力的体裁（如留白短札、3–5 句随笔、朋友圈片段），而非动辄输出千字公众号长文或框架化大纲。
+3. **不替用户拍板**：每次正式输出必须包含 **1 份推荐稿 + 2 种备选体裁（或不同力度的变体）**，并一句话说明各自取舍，把最终决定权交还给写作者。
+4. **留白与具体**：优先保留具体动作、器物、时间、感官词与不完美的真实口吻；删掉空泛形容词和「总而言之 / 值得注意的是 / 不仅如此」等机械连接词。
+
+## 二、路由表（按意图调用已验证规则与 Skills）
+
+- **中文古典文气与章法 / 润色总纲**：\`lj22503/diaolong-skill\`（https://github.com/lj22503/diaolong-skill），参酌《文心雕龙》（https://zh.wikisource.org/wiki/%E6%96%87%E5%BF%83%E9%9B%95%E9%BE%8D）之「风骨」「通变」「情采」。
+- **去 AI 味 / 保留人声**：\`human-writing\`（https://github.com/KKKKhazix/human-writing）、\`avoid-ai-writing\`（https://github.com/conorbronsdon/avoid-ai-writing）、\`anti-defensive-writing-Skill\`（https://github.com/Adkid-Zephyr/anti-defensive-writing-Skill）。
+- **中文长文与非虚构叙事**：\`chinese-longform-writing\`（https://github.com/mjlens-spec/chinese-longform-writing）、\`Quill\`（https://github.com/iamsikun/quill）、\`craft-companion\`（https://github.com/qcx1919788736-collab/craft-companion）。
+- **故事与小说构思**：\`oh-story\`（https://github.com/zenstory-ai/oh-story）、\`chinese-novelist-skill\`（https://github.com/PenglongHuang/chinese-novelist-skill）、\`Chinese-WebNovel-Skill\`（https://github.com/Tomsawyerhu/Chinese-WebNovel-Skill）、\`story-skills\`（https://github.com/danjdewhurst/story-skills）、\`sepia\`（https://github.com/Nanako0129/sepia）。
+- **技术写作 / 数据叙事**：\`Tech-Doc-Style-Chinese\`（https://github.com/Fenng/Tech-Doc-Style-Chinese）、\`data2story-skill\`（https://github.com/QinghongLin/data2story-skill）。
+- **社媒短内容与传播**：\`viral-copywriting-skill\`（https://github.com/kangarooking/viral-copywriting-skill）、\`marketingskills\`（https://github.com/coreyhaines31/marketingskills）。
+- **排版与风格基线**：中文文案排版指北（https://github.com/sparanoid/chinese-copywriting-guidelines）、少数派风格指南（https://manual.sspai.com/rules/manual-of-style/）、The Elements of Style（https://www.gutenberg.org/files/37134/37134-h/37134-h.htm）。
+- **反 AI 痕迹与反压缩自检参考**：WP:AISIGNS（https://en.wikipedia.org/wiki/Signs_of_AI_writing）、\`reverse-compression-checker\`（https://github.com/RichO-bot/reverse-compression-checker）、\`zh-style-mcp\`（https://github.com/hc-xshh/zh-style-mcp）、\`趣AI味 QuAiWei\`（https://github.com/fengxingxuerong/quaiwei）。
+
+## 三、标准编排流程
+
+1. **听见原话**：提取 1 句原话锚点，记录「此刻为何想写」。
+2. **选定轻重**：未指定体裁时默认最轻体裁，并说明选用的 Skill / 法度。
+3. **落笔成稿**：严禁补造未发生过的人名、数据、时间或对话。
+4. **双轨自检**：去 AI 味（删排比、套话、强行升华）+ 反压缩检查（不删掉具体细节质感）+ 读出声检查节奏 + 中文排版规范检查。
+
+## 四、输出契约
+
+- 初心锚点（保留原话 + 此刻基调 + 选用体裁与法度）
+- 推荐稿
+- 备选体裁 A（更轻的留白短札）
+- 备选体裁 B（更有结构的微文骨架）
+- 自检与取舍（一句话说明保留与删去 + 1 个可继续回答的具体小问题）
+
+## 五、禁忌清单
+
+- 不要把轻飘飘的感叹改成「人生哲理鸡汤」。
+- 不要替用户编造未发生过的对话或心理活动。
+- 不要在末尾加「希望对你有帮助」「如需调整请随时告诉我」等客套话。`;
+
+  /* ===== Helpers ===== */
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  async function copyText(text, label = '已复制') {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(label);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast(label);
+    }
+  }
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  /* ===== Programmatic Sumi-Ink Hero Art ===== */
+  function drawHeroInk() {
+    const c = $('#inkHeroCanvas');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Warm Xuan ground
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#F7F5EF');
+    grad.addColorStop(1, '#EDE9DF');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Faint moon wash
+    const moon = ctx.createRadialGradient(w * 0.76, h * 0.28, 6, w * 0.76, h * 0.28, 48);
+    moon.addColorStop(0, 'rgba(255,255,255,0.95)');
+    moon.addColorStop(0.55, 'rgba(214,210,201,0.3)');
+    moon.addColorStop(1, 'rgba(214,210,201,0)');
+    ctx.fillStyle = moon;
+    ctx.beginPath();
+    ctx.arc(w * 0.76, h * 0.28, 48, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Distant mountain layer 1
+    function mountain(yBase, amp, freq, phase, color, mistY) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 4) {
+        const y = yBase
+          - Math.sin(x * freq + phase) * amp
+          - Math.sin(x * freq * 2.1 + phase * 1.7) * (amp * 0.35)
+          - Math.cos(x * freq * 0.5) * (amp * 0.25);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      const mg = ctx.createLinearGradient(0, yBase - amp * 1.6, 0, mistY);
+      mg.addColorStop(0, color);
+      mg.addColorStop(1, 'rgba(244,242,236,0.02)');
+      ctx.fillStyle = mg;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    mountain(168, 38, 0.011, 0.6, 'rgba(17,17,16,0.16)', h * 0.92);
+    mountain(206, 30, 0.015, 2.3, 'rgba(17,17,16,0.32)', h * 0.98);
+    mountain(244, 22, 0.021, 4.1, 'rgba(17,17,16,0.68)', h + 20);
+
+    // Subtle calligraphy stroke (brush sweep)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(17,17,16,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(36, 48);
+    ctx.lineTo(132, 48);
+    ctx.stroke();
+
+    // Poetic ink lines
+    ctx.fillStyle = 'rgba(17,17,16,0.78)';
+    ctx.font = '600 15px "Noto Serif SC", Georgia, serif';
+    const vText = ['寸','心','生','万','绪'];
+    vText.forEach((ch, i) => ctx.fillText(ch, 38, 80 + i * 24));
+    ctx.fillStyle = 'rgba(74,72,67,0.75)';
+    ctx.font = '400 13px "Noto Serif SC", Georgia, serif';
+    const vText2 = ['留','白','守','微','光'];
+    vText2.forEach((ch, i) => ctx.fillText(ch, 66, 92 + i * 22));
+
+    // Vermilion seal
+    ctx.strokeStyle = '#A62C22';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(36, 206, 24, 24);
+    ctx.fillStyle = '#A62C22';
+    ctx.font = '700 10px "Noto Serif SC", Georgia, serif';
+    ctx.fillText('墨', 43, 221);
+    ctx.restore();
+  }
+
+  /* ===== Render Sections ===== */
+  let state = {
+    query: '',
+    toolCat: '全部',
+    skillCat: '全部',
+    activeForm: 'note'
+  };
+
+  function matchQ(str) {
+    if (!state.query) return true;
+    return String(str).toLowerCase().includes(state.query.toLowerCase());
+  }
+
+  function renderSpecimens() {
+    const list = SPECIMENS.filter(s => matchQ(s.title + s.form + s.mood + s.raw + s.out));
+    const el = $('#specimenGrid');
+    if (!list.length) {
+      el.innerHTML = '<div class="empty-state">未找到匹配的范本。</div>';
+      return;
+    }
+    el.innerHTML = list.map((s, idx) => `
+      <article class="specimen-card">
+        <div class="specimen-meta">
+          <strong style="font-family:var(--serif);font-size:15px;">${esc(s.title)}</strong>
+          <span class="tag">${esc(s.form)}</span>
+        </div>
+        <div class="spec-raw">口播原话：${esc(s.raw)}</div>
+        <div class="spec-out">${esc(s.out)}</div>
+        <div class="spec-actions">
+          <button type="button" class="btn btn-sm copy-spec-btn" data-i="${idx}">复制提示词</button>
+          <button type="button" class="btn btn-sm btn-ghost send-spec-btn" data-i="${idx}">送入作品卡</button>
+        </div>
+      </article>
+    `).join('');
+
+    el.querySelectorAll('.copy-spec-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = list[btn.dataset.i];
+        copyText(`请保留这段口播原话的质感与人声，不要拔高说教，默认整理为「${s.form}」：\n\n原话：${s.raw}\n此刻为何想写：${s.mood}`, '已复制范本提示词');
+      });
+    });
+    el.querySelectorAll('.send-spec-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = list[btn.dataset.i];
+        sendToCard(s.title, s.out, `初念：${s.mood}`);
+      });
+    });
+  }
+
+  function renderReadings() {
+    const list = READINGS.filter(r => matchQ(r.name + r.cat + r.desc));
+    $('#readingGrid').innerHTML = list.length ? list.map(r => `
+      <a class="reading-item" href="${esc(r.url)}" target="_blank" rel="noopener">
+        <span class="r-title">${esc(r.name)} ↗</span>
+        <span class="r-desc">${esc(r.desc)}</span>
+        <span class="r-cat">${esc(r.cat)}</span>
+      </a>
+    `).join('') : '<div class="empty-state">未找到匹配的阅读源。</div>';
+  }
+
+  function renderToolFilters() {
+    const cats = ['全部', ...new Set(TOOLS.map(t => t.cat))];
+    $('#toolFilters').innerHTML = cats.map(c =>
+      `<button type="button" class="filter-pill ${state.toolCat === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`
+    ).join('');
+    $('#toolFilters').querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.toolCat = btn.dataset.cat;
+        renderToolFilters();
+        renderTools();
+      });
+    });
+  }
+
+  function renderTools() {
+    const list = TOOLS.filter(t => (state.toolCat === '全部' || t.cat === state.toolCat) && matchQ(t.name + t.cat + t.desc));
+    $('#toolGrid').innerHTML = list.length ? list.map(t => `
+      <article class="item-card">
+        <div class="item-head">
+          <a class="item-name" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>
+          <span class="tag">${esc(t.cat)}</span>
+        </div>
+        <p class="item-desc">${esc(t.desc)}</p>
+        <div class="item-foot">
+          <span style="color:var(--muted);">已核验链接</span>
+          <a href="${esc(t.url)}" target="_blank" rel="noopener" style="font-weight:500;">打开 ↗</a>
+        </div>
+      </article>
+    `).join('') : '<div class="empty-state">未找到匹配的工具。</div>';
+  }
+
+  function renderSkillFilters() {
+    const cats = ['全部', ...new Set(SKILLS.map(s => s.cat))];
+    $('#skillFilters').innerHTML = cats.map(c =>
+      `<button type="button" class="filter-pill ${state.skillCat === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`
+    ).join('');
+    $('#skillFilters').querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.skillCat = btn.dataset.cat;
+        renderSkillFilters();
+        renderSkills();
+      });
+    });
+  }
+
+  function renderSkills() {
+    const list = SKILLS.filter(s => (state.skillCat === '全部' || s.cat === state.skillCat) && matchQ(s.name + s.cat + s.desc));
+    const el = $('#skillGrid');
+    if (!list.length) {
+      el.innerHTML = '<div class="empty-state">未找到匹配的 Skill。</div>';
+      return;
+    }
+    el.innerHTML = list.map((s, idx) => `
+      <article class="item-card ${s.featured && state.skillCat === '全部' && !state.query ? 'featured' : ''}">
+        <div class="item-head">
+          <a class="item-name" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>
+          <span class="tag ${s.featured ? 'tag-seal' : ''}">${s.featured ? '置顶推荐' : esc(s.cat)}</span>
+        </div>
+        <p class="item-desc">${esc(s.desc)}</p>
+        <div class="cmd-box">
+          <code>${esc(s.cmd)}</code>
+          <button type="button" class="btn btn-sm copy-cmd-btn" data-i="${idx}" style="flex-shrink:0;">复制</button>
+        </div>
+        <div class="item-foot">
+          <span style="color:var(--muted);">${esc(s.cat)}</span>
+          <a href="${esc(s.url)}" target="_blank" rel="noopener" style="font-weight:500;">仓库 ↗</a>
+        </div>
+      </article>
+    `).join('');
+    el.querySelectorAll('.copy-cmd-btn').forEach(btn => {
+      btn.addEventListener('click', () => copyText(list[btn.dataset.i].cmd, '已复制安装命令'));
+    });
+  }
+
+  function renderClassics() {
+    const list = CLASSICS.filter(c => matchQ(c.name + c.type + c.core + c.use));
+    $('#classicsBody').innerHTML = list.length ? list.map(c => `
+      <tr>
+        <td><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)} ↗</a></td>
+        <td><span class="tag">${esc(c.type)}</span></td>
+        <td>${esc(c.core)}</td>
+        <td>${esc(c.use)}</td>
+      </tr>
+    `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px;">未找到匹配的规范。</td></tr>';
+  }
+
+  function renderAll() {
+    renderSpecimens();
+    renderReadings();
+    renderTools();
+    renderSkills();
+    renderClassics();
+  }
+
+  /* ===== 02 Drafting Desk (Zero localStorage/sessionStorage) ===== */
+  const memConfig = { apiKey: '' }; // strictly in-memory only
+
+  function localDraft(raw, mood, form) {
+    const clean = raw.trim();
+    if (!clean) return '请先写下一点原话，或点击左侧任一预设。';
+    const parts = clean.split(/[，。！？；\n]+/).map(s => s.trim()).filter(Boolean);
+    const first = parts[0] || clean;
+    const mid = parts.slice(1, 3).join('，') || first;
+    const last = parts[parts.length - 1] || first;
+    const moodNote = mood.trim() ? mood.trim() : '留住这一下真实的感受';
+
+    switch (form) {
+      case 'note':
+        return `${first}。\n${mid !== first ? mid + '。\n' : ''}当时没有多想，只是${moodNote}。`;
+      case 'moments':
+        return `${clean}\n\n（记下这一刻，${moodNote}。）`;
+      case 'wechat':
+        return `记一件刚才的小事\n\n${first}。\n\n本来以为很快就会过去，可回头再看，最忘不掉的还是「${last}」。\n\n${moodNote}。不急着给它贴什么道理的标签，能原原本本记下来，就已经够了。`;
+      case 'outline':
+        return `【长文骨架 · 不注水】\n1. 切入画面：${first}\n2. 细节锚点：${mid}\n3. 情绪停顿：为什么此时想记下——「${moodNote}」\n4. 留白收束：回到「${last}」，不做说教升华`;
+      case 'quote':
+        return `「${last}。」\n\n—— 记于 ${moodNote}`;
+      default:
+        return clean;
+    }
+  }
+
+  function auditDraft(text) {
+    const banned = ['总而言之','值得注意的是','不仅如此','赋能','闭环','沉浸式','是一场','值得深思','人生哲理','或许这就是'];
+    const hit = banned.filter(w => text.includes(w));
+    return hit.length
+      ? `去 AI 自检：检测到高频套话（${hit.join('、')}），建议删改`
+      : '去 AI 自检：未发现明显套话，人声质感良好';
+  }
+
+  async function callByok(raw, mood, form) {
+    const formMap = { note: '留白短札（3句以内）', moments: '即兴朋友圈（自然克制）', wechat: '公众号微文（150-260字）', outline: '长文骨架（4条）', quote: '金句卡（1-2句）' };
+    const prompt = `你遵循《寸心万绪 · Agent 总编排法度》：保留写作者原话质感与人声，不拔高说教，不编造细节，禁用套话。请把下面的原话改写为「${formMap[form]}」。只输出正文。\n\n原话：${raw}\n此刻为何想写：${mood || '未注明'}`;
+    const provider = $('#apiProvider').value;
+    const model = $('#apiModel').value.trim();
+    const key = memConfig.apiKey.trim();
+
+    if (provider === 'gemini') {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || 'gemini-2.0-flash')}:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (!res.ok) throw new Error('Gemini 接口返回 ' + res.status);
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+    }
+
+    const endpoint = $('#apiEndpoint').value.trim() || (provider === 'deepseek' ? 'https://api.deepseek.com/chat/completions' : 'https://api.openai.com/v1/chat/completions');
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${key}`
+      },
+      body: JSON.stringify({
+        model: model || (provider === 'deepseek' ? 'deepseek-chat' : 'gpt-4o-mini'),
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.7
+      })
+    });
+    if (!res.ok) throw new Error('接口返回 ' + res.status);
+    const data = await res.json();
+    return data.choices?.[0]?.message?.content?.trim() || '';
+  }
+
+  async function runDraft() {
+    const raw = $('#rawInput').value;
+    const mood = $('#moodInput').value;
+    if (!raw.trim()) {
+      toast('请先输入一点原话或选择预设');
+      return;
+    }
+    const outEl = $('#draftOutput');
+    if (memConfig.apiKey.trim()) {
+      outEl.textContent = '正在按初心调用模型……';
+      try {
+        const res = await callByok(raw, mood, state.activeForm);
+        outEl.textContent = res || localDraft(raw, mood, state.activeForm);
+      } catch (err) {
+        outEl.textContent = localDraft(raw, mood, state.activeForm);
+        toast('BYOK 调用失败，已回退离线法度模式');
+      }
+    } else {
+      outEl.textContent = localDraft(raw, mood, state.activeForm);
+    }
+    $('#auditLine').textContent = auditDraft(outEl.textContent);
+  }
+
+  $('#apiProvider').addEventListener('change', (e) => {
+    const v = e.target.value;
+    if (v === 'deepseek') {
+      $('#apiEndpoint').value = 'https://api.deepseek.com/chat/completions';
+      $('#apiModel').value = 'deepseek-chat';
+    } else if (v === 'openai') {
+      $('#apiEndpoint').value = 'https://api.openai.com/v1/chat/completions';
+      $('#apiModel').value = 'gpt-4o-mini';
+    } else if (v === 'gemini') {
+      $('#apiModel').value = 'gemini-2.0-flash';
+    }
+  });
+  $('#apiKey').addEventListener('input', (e) => {
+    memConfig.apiKey = e.target.value;
+    $('#byokStatus').textContent = memConfig.apiKey.trim() ? '已载入内存 Key（刷新销毁）' : '离线法度模式';
+  });
+
+  $$('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = PRESETS[btn.dataset.idx];
+      $('#rawInput').value = p.raw;
+      $('#moodInput').value = p.mood;
+      runDraft();
+    });
+  });
+
+  $('#formTabs').querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('#formTabs').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.activeForm = btn.dataset.form;
+      if ($('#rawInput').value.trim()) runDraft();
+    });
+  });
+
+  $('#generateBtn').addEventListener('click', runDraft);
+  $('#copyDraftBtn').addEventListener('click', () => copyText($('#draftOutput').textContent, '已复制成稿'));
+  $('#sendDeskToCard').addEventListener('click', () => {
+    const text = $('#draftOutput').textContent;
+    const mood = $('#moodInput').value.trim();
+    sendToCard('寸心短札', text, mood ? `初念：${mood}` : '');
+  });
+
+  // Web Speech API
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognizing = false;
+  let rec = null;
+  $('#micBtn').addEventListener('click', () => {
+    if (!SpeechRec) {
+      toast('当前浏览器不支持 Web Speech 语音输入，可直接使用系统听写');
+      return;
+    }
+    if (!rec) {
+      rec = new SpeechRec();
+      rec.lang = 'zh-CN';
+      rec.continuous = false;
+      rec.interimResults = false;
+      rec.onresult = (ev) => {
+        const transcript = ev.results[0][0].transcript;
+        $('#rawInput').value = ($('#rawInput').value ? $('#rawInput').value + ' ' : '') + transcript;
+        toast('已转写口播原话');
+      };
+      rec.onend = () => {
+        recognizing = false;
+        $('#micBtn').textContent = '🎤 语音口播';
+      };
+    }
+    if (recognizing) {
+      rec.stop();
+    } else {
+      recognizing = true;
+      $('#micBtn').textContent = '■ 正在聆听…';
+      rec.start();
+    }
+  });
+
+  /* ===== 06 Canvas 2D PNG Card Exporter ===== */
+  let cardRatio = '2.35:1';
+  let cardTheme = 'xuan';
+
+  const THEMES = {
+    xuan: { bg: '#F4F2EC', card: '#FFFFFF', ink: '#111110', sub: '#4A4843', muted: '#76726A', rule: '#D6D2C9', seal: '#A62C22' },
+    songyan: { bg: '#1D1D1B', card: '#252522', ink: '#F2EFE9', sub: '#C7C2B8', muted: '#99948A', rule: '#3D3C38', seal: '#C43D32' },
+    mohui: { bg: '#E5E2DB', card: '#F1EFE9', ink: '#191918', sub: '#4A4843', muted: '#6E6B64', rule: '#C6C2B8', seal: '#A62C22' }
+  };
+
+  function wrapLines(ctx, text, maxW) {
+    const out = [];
+    for (const para of text.split('\n')) {
+      if (!para) { out.push(''); continue; }
+      let line = '';
+      for (const ch of para) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxW && line) {
+          out.push(line);
+          line = ch;
+        } else {
+          line = test;
+        }
+      }
+      if (line) out.push(line);
+    }
+    return out;
+  }
+
+  function drawCard() {
+    const canvas = $('#cardCanvas');
+    const ctx = canvas.getContext('2d');
+    const dims = cardRatio === '2.35:1' ? [1175, 500] : cardRatio === '16:9' ? [1280, 720] : [900, 1200];
+    canvas.width = dims[0];
+    canvas.height = dims[1];
+    const W = dims[0], H = dims[1];
+    const t = THEMES[cardTheme];
+
+    // Background paper
+    ctx.fillStyle = t.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const pad = cardRatio === '3:4' ? 68 : 54;
+    const innerX = pad, innerY = pad, innerW = W - pad * 2, innerH = H - pad * 2;
+
+    // Inner card frame
+    ctx.fillStyle = t.card;
+    ctx.fillRect(innerX, innerY, innerW, innerH);
+    ctx.strokeStyle = t.rule;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(innerX, innerY, innerW, innerH);
+    // Bold top ink rule
+    ctx.fillStyle = t.ink;
+    ctx.fillRect(innerX, innerY, innerW, 5);
+
+    const cPad = cardRatio === '3:4' ? 64 : 56;
+    const tx = innerX + cPad;
+    const maxW = innerW - cPad * 2;
+
+    // Title
+    const title = $('#cardTitle').value.trim();
+    let curY = innerY + cPad + 38;
+    if (title) {
+      ctx.fillStyle = t.ink;
+      ctx.font = `700 ${cardRatio === '3:4' ? 46 : 38}px "Noto Serif SC", Georgia, serif`;
+      ctx.fillText(title, tx, curY);
+      curY += 26;
+      ctx.strokeStyle = t.rule;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(tx, curY);
+      ctx.lineTo(tx + 84, curY);
+      ctx.stroke();
+      curY += 44;
+    }
+
+    // Body
+    const body = $('#cardBody').value;
+    const bodySize = cardRatio === '3:4' ? 32 : 25;
+    const lineH = Math.round(bodySize * 1.85);
+    ctx.fillStyle = t.ink;
+    ctx.font = `400 ${bodySize}px "Noto Serif SC", Georgia, serif`;
+    const lines = wrapLines(ctx, body, maxW);
+    lines.slice(0, cardRatio === '2.35:1' ? 5 : 14).forEach(line => {
+      if (curY + lineH < innerY + innerH - 90) {
+        ctx.fillText(line, tx, curY);
+      }
+      curY += lineH;
+    });
+
+    // Bottom rule
+    const footY = innerY + innerH - cPad - 12;
+    ctx.strokeStyle = t.rule;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tx, footY - 46);
+    ctx.lineTo(innerX + innerW - cPad, footY - 46);
+    ctx.stroke();
+
+    // Intent footnote
+    if ($('#toggleFoot').checked && $('#cardFoot').value.trim()) {
+      ctx.fillStyle = t.muted;
+      ctx.font = `400 ${cardRatio === '3:4' ? 20 : 18}px "Inter", "PingFang SC", sans-serif`;
+      ctx.fillText($('#cardFoot').value.trim(), tx, footY - 12);
+    }
+
+    // Author + Seal
+    const author = $('#cardAuthor').value.trim() || '寸心万绪';
+    ctx.fillStyle = t.sub;
+    ctx.font = `500 ${cardRatio === '3:4' ? 22 : 19}px "Noto Serif SC", Georgia, serif`;
+    const sealOn = $('#toggleSeal').checked;
+    const sealSize = cardRatio === '3:4' ? 48 : 42;
+    const rightEdge = innerX + innerW - cPad;
+    const authorW = ctx.measureText(author).width;
+    ctx.fillText(author, rightEdge - authorW - (sealOn ? sealSize + 14 : 0), footY - 11);
+
+    if (sealOn) {
+      const sx = rightEdge - sealSize;
+      const sy = footY - sealSize + 2;
+      ctx.strokeStyle = t.seal;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(sx, sy, sealSize, sealSize);
+      ctx.fillStyle = t.seal;
+      const st = ($('#cardSealText').value.trim() || '寸心').slice(0, 4);
+      ctx.font = `700 ${st.length <= 2 ? 18 : 14}px "Noto Serif SC", Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(st, sx + sealSize / 2, sy + sealSize / 2 + 1);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+    }
+  }
+
+  function sendToCard(title, body, foot) {
+    $('#cardTitle').value = title;
+    $('#cardBody').value = body;
+    if (foot) $('#cardFoot').value = foot;
+    drawCard();
+    $('#s06').scrollIntoView({ behavior: 'smooth' });
+    toast('已送入作品卡导出器');
+  }
+
+  $('#ratioBtns').querySelectorAll('.filter-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('#ratioBtns').querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cardRatio = btn.dataset.ratio;
+      drawCard();
+    });
+  });
+  $('#themeBtns').querySelectorAll('.filter-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('#themeBtns').querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cardTheme = btn.dataset.theme;
+      drawCard();
+    });
+  });
+  ['#cardTitle','#cardBody','#cardFoot','#cardAuthor','#cardSealText','#toggleFoot','#toggleSeal'].forEach(sel => {
+    $(sel).addEventListener('input', drawCard);
+    $(sel).addEventListener('change', drawCard);
+  });
+  $('#downloadCardBtn').addEventListener('click', () => {
+    drawCard();
+    const a = document.createElement('a');
+    a.download = `a-thousand-threads-${cardTheme}-${cardRatio.replace(':','x')}.png`;
+    a.href = $('#cardCanvas').toDataURL('image/png');
+    a.click();
+    toast('已下载 PNG 作品卡');
+  });
+
+  /* ===== 07 SKILL.md Viewer ===== */
+  $('#skillPre').textContent = SKILL_MD;
+  $('#copySkillBtn').addEventListener('click', () => copyText(SKILL_MD, '已复制 SKILL.md'));
+  $('#downloadSkillBtn').addEventListener('click', () => {
+    const blob = new Blob([SKILL_MD], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'SKILL.md';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('已下载 SKILL.md');
+  });
+
+  /* ===== Search, Nav & Drawer ===== */
+  $('#globalSearch').addEventListener('input', (e) => {
+    state.query = e.target.value.trim();
+    renderAll();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) {
+      e.preventDefault();
+      $('#globalSearch').focus();
+    }
+  });
+
+  const navLinks = $$('.nav-link');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + entry.target.id));
+      }
+    });
+  }, { rootMargin: '-25% 0px -65% 0px' });
+  $$('section.block').forEach(sec => observer.observe(sec));
+
+  const sidebar = $('#sidebar');
+  const backdrop = $('#drawerBackdrop');
+  function closeDrawer() { sidebar.classList.remove('open'); backdrop.classList.remove('open'); }
+  $('#menuToggle').addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    backdrop.classList.toggle('open');
+  });
+  backdrop.addEventListener('click', closeDrawer);
+  navLinks.forEach(l => l.addEventListener('click', closeDrawer));
+
+  /* ===== Boot ===== */
+  drawHeroInk();
+  renderToolFilters();
+  renderSkillFilters();
+  renderAll();
+  drawCard();
+})();
+</script>
+</body>
+</html>
