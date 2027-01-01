@@ -212,8 +212,9 @@
     position: relative;
     z-index: 1;
     margin-left: var(--sidebar-w);
-    max-width: 1120px;
-    padding: 40px 48px 96px;
+    width: calc(100% - var(--sidebar-w));
+    max-width: none;
+    padding: 40px clamp(28px, 4vw, 72px) 96px;
   }
 
   section.block {
@@ -835,11 +836,15 @@
     }
     .sidebar.open { transform: translateX(0); }
     .drawer-backdrop.open { display: block; }
-    .main { margin-left: 0; padding: 24px 16px 72px; }
+    .main { margin-left: 0; width: 100%; padding: 24px 16px 72px; }
     .specimen-grid, .card-grid, .reading-grid { grid-template-columns: 1fr; }
     .hero { padding: 24px 20px; }
     .hero h2 { font-size: 28px; }
   }
+@media (min-width: 1600px) {
+  .main { padding: 48px clamp(48px, 5vw, 108px) 104px; }
+  .card-grid, .reading-grid { grid-template-columns: repeat(4, 1fr); }
+}
 </style>
 </head>
 <body>
